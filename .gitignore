@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Local prompts (gitignored; see .ignore to keep them searchable by OpenCode)
+prompts/

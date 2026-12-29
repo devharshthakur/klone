@@ -1,0 +1,52 @@
+{
+  "name": "@devharshthakur/klone",
+  "version": "0.1.0",
+  "description": "Clone Git repositories into one folder, from anywhere.",
+  "keywords": [
+    "cli",
+    "clone",
+    "git"
+  ],
+  "homepage": "https://github.com/devharshthakur/klone#readme",
+  "bugs": {
+    "url": "https://github.com/devharshthakur/klone/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devharshthakur/klone.git"
+  },
+  "bin": {
+    "kln": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vp pack --watch",
+    "build": "vp pack",
+    "build:bin": "vp pack --exe",
+    "check": "vp check",
+    "prepare": "vp config --no-agent"
+  },
+  "devDependencies": {
+    "@bomb.sh/args": "0.3.1",
+    "@types/node": "26.6.12",
+    "magic-regexp": "0.11.3",
+    "typescript": "7.1.2",
+    "vite-plus": "1.12.0",
+    "zod": "4.6.7"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "error"
+    }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

@@ -1,0 +1,4 @@
+# Make the gitignored prompts/ directory searchable by OpenCode (and other
+# ripgrep-based tools). Git does not read this file, so prompts/ stays ignored.
+!prompts/
+!prompts/**

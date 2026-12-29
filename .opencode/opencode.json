@@ -1,0 +1,42 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "watcher": {
+    "ignore": ["dist/**", "node_modules/**"]
+  },
+  "formatter": {
+    "prettier": {
+      "disabled": true
+    },
+    "vp-fmt": {
+      "command": ["vp", "fmt", "$FILE"],
+      "extensions": [
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs",
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts",
+        ".json",
+        ".jsonc"
+      ]
+    }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "vp check *", "effect": "allow" },
+    { "action": "shell", "resource": "vp pack *", "effect": "allow" },
+    { "action": "shell", "resource": "vp fmt *", "effect": "allow" },
+    { "action": "shell", "resource": "vp run build *", "effect": "allow" },
+    { "action": "shell", "resource": "node dist/cli.js *", "effect": "allow" },
+    { "action": "shell", "resource": "./dist/cli.js *", "effect": "allow" },
+    { "action": "edit", "resource": "tsdown.config.*", "effect": "deny" },
+    { "action": "edit", "resource": "*/tsdown.config.*", "effect": "deny" },
+    { "action": "edit", "resource": ".oxlintrc.json", "effect": "deny" },
+    { "action": "edit", "resource": "*/.oxlintrc.json", "effect": "deny" },
+    { "action": "edit", "resource": ".oxfmtrc.json", "effect": "deny" },
+    { "action": "edit", "resource": "*/.oxfmtrc.json", "effect": "deny" },
+    { "action": "edit", "resource": "dist/*", "effect": "deny" },
+    { "action": "edit", "resource": "*/dist/*", "effect": "deny" }
+  ]
+}
