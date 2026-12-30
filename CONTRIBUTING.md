@@ -25,10 +25,13 @@ node dist/cli.js --help
 | `vp run dev`       | Rebuild `dist/cli.js` whenever you save                     |
 | `vp check`         | Check formatting, lint, and types                           |
 | `vp check --fix`   | Fix formatting and lint problems where possible             |
+| `vp test`          | Run the offline unit and CLI tests                          |
 | `vp pack`          | Build `dist/cli.js`                                         |
 | `vp run build:bin` | Build `build/cli`, an executable that does not need Node.js |
 
-There is no automated test suite yet, so please try your change by hand. A separate config keeps test clones away from your own repositories:
+Keep `*.test.ts` files next to the source they test and import test APIs from `vite-plus/test`. The CLI tests use temporary config and clone folders and do not need network access.
+
+For optional manual testing, build the CLI with `vp pack` and use a separate config to keep test clones away from your own repositories:
 
 ```sh
 export XDG_CONFIG_HOME="$(mktemp -d)"
@@ -44,7 +47,7 @@ This applies only to the current terminal. Try a failure too, such as running th
 
 Before you open one, please check that:
 
-- `vp check` and `vp pack` pass. CI runs both on Linux and macOS.
+- `vp check`, `vp test`, and `vp pack` pass. CI runs all three on Linux and macOS.
 - The pull request covers one change and says how you tested it.
 - Dependency versions in `package.json` are exact, without `^` or `~`.
 - The [README](README.md) and [agent skill](skills/kln/SKILL.md) still match how `kln` behaves.
