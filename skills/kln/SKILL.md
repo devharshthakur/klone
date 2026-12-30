@@ -1,49 +1,82 @@
 ---
 name: kln
-description: Use kln to clone an HTTPS or SSH Git repository into the user's configured clone folder. Use for new clones in the standard folder, not for custom destinations, extra Git options, or updates to existing clones.
+description: Clone a remote Git repository into the user's configured clone folder with the kln CLI. Use when the user asks to clone a repository and names no destination, or asks for their usual clone folder. Not for custom destinations, extra Git options such as --depth or --branch, or updating existing clones.
 ---
 
 # Clone with `kln`
 
-Use this skill when the user asks to clone a remote repository into their usual clone folder (`cloneRoot`). If they ask for a custom path or extra Git options such as `--depth` or `--branch`, use `git clone` only as authorized by the request, outside this skill. Do not treat a request to clone as permission to update an existing checkout.
+`kln` clones one repository into the user's `cloneRoot` folder and returns its absolute path. It accepts no destination and no Git options. If the user needs either, do not use this skill; use `git clone` as they asked.
 
-## Run the clone
+## Run
 
-1. Use the requested `https://` or `ssh://` URL, or SSH shorthand (`[user@]host:path`). If the source is missing or unclear, ask for it.
-2. Run `kln --json` with the URL as one literal argument and no other arguments. If using a shell, quote the URL without allowing expansion. Set a bounded command timeout.
+Pass the source as one quoted argument, always with `--json`:
 
 ```sh
 kln --json 'https://github.com/owner/repo.git'
-kln --json 'git@codeberg.org:owner/repo.git'
 ```
 
-`--json` suppresses Git output and sets `GIT_TERMINAL_PROMPT=0`. SSH and external credential helpers can still prompt. For unattended runs, use credentials that already work without interaction, such as keys loaded in `ssh-agent`. Do not disable SSH host key checks or weaken TLS settings.
+| Source        | Form                           | Notes                                            |
+| ------------- | ------------------------------ | ------------------------------------------------ |
+| HTTPS URL     | `https://host/path/repo.git`   | Must not contain a username or password          |
+| SSH URL       | `ssh://git@host/path/repo.git` | Must not contain a password                      |
+| SSH shorthand | `git@host:owner/repo.git`      |                                                  |
+| `OWNER/REPO`  | `owner/repo`                   | Runs `gh`, which must be installed and signed in |
 
-## Report the result
+- If the source is missing or unclear, ask for it. Do not guess an owner or host.
+- Set a command timeout long enough for a large repository.
+- `--json` hides Git output and turns off Git's terminal prompts. SSH and credential helpers can still prompt, so a command that hangs may be waiting for sign-in.
 
-For clone invocations, parse the JSON object on stdout even if the command exits nonzero.
+## Read the result
 
-- **Success:** `ok: true`, exit `0`. Report the absolute `path`. Use that path as the repository root for authorized follow-up commands.
-- **Failure:** `ok: false`, exit `2` for invalid arguments or source, or exit `1` for runtime failures. Read `error.code`, `error.message`, and `error.gitExitCode` or `error.gitSignal` if present. Follow the table below.
-- **No valid JSON:** Report the shell error or timeout. If `kln` is missing, tell the user it needs to be on the agent's `PATH`. If the outcome is unknown, do not assume the clone succeeded or that the destination is empty.
+Parse the JSON object on stdout, even when the exit code is not `0`.
 
-Redact credentials from any reported URLs or diagnostics. Do not retry runtime failures automatically.
+```json
+{ "ok": true, "path": "/home/user/clone/repo" }
+```
+
+```json
+{ "ok": false, "error": { "code": "CLONE_FAILED", "message": "...", "gitExitCode": 128 } }
+```
+
+- **`ok: true`:** the clone is complete. Report `path`, and use it as the repository root for any further work the user requested.
+- **`ok: false`:** follow [Handle errors](#handle-errors).
+- **No JSON:** report the shell error or timeout. If `kln` was not found, say it must be installed and on `PATH`. After a timeout, do not assume the clone succeeded or that the destination is empty.
 
 ## Handle errors
 
-| `error.code`                                       | Response                                                                                                                                                                    |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `INVALID_ARGUMENTS`                                | Correct the invocation: one URL and `--json`, no destination or extra Git options.                                                                                          |
-| `INVALID_SOURCE`                                   | Ask for a valid HTTPS or SSH repository URL if the source is unsupported or cannot yield a safe folder name. Do not fall back to cloning a local path unless the user asks. |
-| `CONFIG_NOT_FOUND` or `CONFIG_INVALID`             | Report the config path in `message`. Create or edit it only with user approval.                                                                                             |
-| `CLONE_ROOT_MISSING` or `CLONE_ROOT_NOT_DIRECTORY` | Report the configured path and the problem. Do not substitute another folder. Create the configured directory only when authorized.                                         |
-| `DESTINATION_EXISTS`                               | Stop and report the occupied path. Never move, delete, overwrite, or pull into it to force the clone through. Do not change `cloneRoot` to bypass the collision.            |
-| `DESTINATION_CREATE_FAILED`                        | Report why the destination could not be reserved. Do not escalate privileges on your own.                                                                                   |
-| `GIT_NOT_FOUND`                                    | Tell the user Git must be available on the agent's `PATH`.                                                                                                                  |
-| `GIT_SPAWN_FAILED`                                 | Report the process error. Do not assume the reserved directory was removed.                                                                                                 |
-| `CLONE_FAILED` or `INTERRUPTED`                    | Report the failure and any destination where `message` says partial files may remain. Leave those files alone. For `CLONE_FAILED`, suggest checking the URL and access.     |
-| `INTERNAL_ERROR`                                   | Report `message` and stop.                                                                                                                                                  |
+Report the problem and stop. Retry only after its cause is fixed.
 
-If you do not recognize an error code, report it and stop.
+| `error.code`                                     | Response                                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `INVALID_ARGUMENTS`                              | Correct the command to one source plus `--json`, then run it again.                                                          |
+| `INVALID_SOURCE`                                 | Ask for a source in one of the forms above.                                                                                  |
+| `CONFIG_NOT_FOUND`, `CONFIG_INVALID`             | Report the config path in `message` and offer to fix the file. See [Configuration](#configuration).                          |
+| `CLONE_ROOT_MISSING`, `CLONE_ROOT_NOT_DIRECTORY` | Report the path in `message`. Offer to create the missing folder or correct `cloneRoot`.                                     |
+| `DESTINATION_EXISTS`                             | Report the path. Ask whether to use the existing folder as it is.                                                            |
+| `DESTINATION_CREATE_FAILED`                      | Report the reason in `message`.                                                                                              |
+| `GIT_NOT_FOUND`                                  | Say that Git must be on `PATH`.                                                                                              |
+| `GH_NOT_FOUND`                                   | Say that `OWNER/REPO` needs the GitHub CLI. Offer to use the full HTTPS or SSH URL instead.                                  |
+| `GIT_SPAWN_FAILED`, `GH_SPAWN_FAILED`            | Report the reason in `message`.                                                                                              |
+| `CLONE_FAILED`                                   | Suggest checking the URL and access. For `OWNER/REPO`, also suggest `gh auth status`. Report any leftover path in `message`. |
+| `INTERRUPTED`                                    | Report any leftover path in `message`.                                                                                       |
+| `INTERNAL_ERROR` or an unknown code              | Report the code and `message`.                                                                                               |
 
-The config file is `$XDG_CONFIG_HOME/kln/config.json` if `XDG_CONFIG_HOME` is absolute, otherwise `~/.config/kln/config.json`. Set `cloneRoot` to an absolute path or a path starting with `~/` that points to an existing directory. Do not choose a folder on the user's behalf.
+## Limits
+
+Do not do any of these unless the user explicitly asks:
+
+- Move, delete, overwrite, or pull into an existing destination, or remove leftover files.
+- Create or edit the config file, create `cloneRoot`, or pick a different folder.
+- Switch to `git clone` to get around an error.
+
+Never put credentials in a URL, repeat them in a report, or weaken SSH host key or TLS checks.
+
+## Configuration
+
+`kln` reads `$XDG_CONFIG_HOME/kln/config.json` if `XDG_CONFIG_HOME` is an absolute path, otherwise `~/.config/kln/config.json`:
+
+```json
+{ "cloneRoot": "~/clone" }
+```
+
+`cloneRoot` must be an existing directory, given as an absolute path or a path starting with `~/`. The user chooses the folder.
