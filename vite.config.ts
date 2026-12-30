@@ -2,14 +2,14 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   pack: {
-    entry: ["src/cli.ts"],
+    entry: { cli: "src/main.ts" },
     outDir: "dist",
     format: ["esm"],
     platform: "node",
     clean: true,
     fixedExtension: false,
     deps: {
-      alwaysBundle: ["@bomb.sh/args", "magic-regexp", /^zod(\/|$)/],
+      alwaysBundle: [/.*/],
       onlyBundle: false,
     },
   },
