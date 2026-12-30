@@ -2,80 +2,47 @@
 
 **Clone Git repositories into one folder, from anywhere.**
 
-Set your clone folder once. After that, give `kln` a repository URL and it clones the repo into that folder and prints the absolute path. It uses your installed Git and works with GitHub, GitLab, Codeberg, and self-hosted Git servers over HTTPS or SSH.
+Set your clone folder once. After that, `kln <url>` clones into that folder from any directory and prints the absolute path. It uses your installed Git, so it works with GitHub, GitLab, Codeberg, and self-hosted servers over HTTPS or SSH.
 
 ## Table of contents
 
-- [Quick start](#quick-start)
 - [Installation](#installation)
 - [Configuration](#configuration)
+- [Usage](#usage)
+  - [Supported sources](#supported-sources)
+  - [Output](#output)
 - [Troubleshooting](#troubleshooting)
 - [Agent skill](#agent-skill)
 - [Contributing](#contributing)
 - [License](#license)
 
-## Quick start
-
-After [installing `kln`](#installation) and [setting `cloneRoot`](#configuration), run this from any directory:
-
-```sh
-kln "https://github.com/vitejs/vite.git"
-```
-
-If `cloneRoot` is `~/clone`, the repository goes into `~/clone/vite`. `kln` prints the absolute path on success and stops without touching the destination if it already exists.
-
 ## Installation
 
-`kln` is designed for macOS and Linux. The npm and source installs need Git and Node.js 26 or newer on `PATH`.
-
-### Install from npm (planned)
-
-> [!IMPORTANT]
-> This is a template, not a working install command. Wait for the project to announce its npm package name before replacing `<published-package-name>`. The existing `klone` package on npm is unrelated.
+`kln` runs on macOS and Linux. It needs Git and Node.js 26 or newer on `PATH`.
 
 ```sh
-npm install --global '<published-package-name>'
+npm install --global @devharshthakur/klone
 ```
 
-### Install from source
+Use the full package name. The `klone` package on npm is an unrelated project.
 
-Until the npm package is available, get a copy of this repository and install [Vite+](https://viteplus.dev/guide/) (`vp`) and pnpm `12.31.0`. From the repository root, build the CLI and link it into your user bin directory:
-
-```sh
-vp install
-vp pack
-mkdir -p "$HOME/.local/bin"
-ln -s "$PWD/dist/cli.js" "$HOME/.local/bin/kln"
-```
-
-Make sure `$HOME/.local/bin` is on `PATH` and keep the checkout where you built it so the link still works. To try `kln` without linking it, run `node dist/cli.js --help` from the repository root.
-
-### Verify your installation
-
-From any directory, run:
+Check that it works:
 
 ```sh
 kln --help
 ```
 
-If the command prints usage information, [configure your clone folder](#configuration).
+To build it yourself instead, see [CONTRIBUTING.md](CONTRIBUTING.md#set-up-the-project).
 
 ## Configuration
 
-`kln` reads one per-user JSON file. It never creates or edits this file.
-
-| Environment                   | Config file                        |
-| ----------------------------- | ---------------------------------- |
-| `XDG_CONFIG_HOME` is absolute | `$XDG_CONFIG_HOME/kln/config.json` |
-| Otherwise (including unset)   | `~/.config/kln/config.json`        |
-
-Create the clone folder and the config file's parent directory. For the default location:
+Create your clone folder and the config directory:
 
 ```sh
-mkdir -p ~/.config/kln ~/clone
+mkdir -p ~/clone ~/.config/kln
 ```
 
-Save this as `~/.config/kln/config.json`, or update `cloneRoot` in your existing file:
+Then save this as `~/.config/kln/config.json`:
 
 ```json
 {
@@ -83,37 +50,107 @@ Save this as `~/.config/kln/config.json`, or update `cloneRoot` in your existing
 }
 ```
 
-If you use an absolute `XDG_CONFIG_HOME`, create the `kln` subdirectory there and save `config.json` in it instead. `cloneRoot` must be an existing directory. Use an absolute path or a path starting with `~/`; relative paths and `~user` are not supported. A symlink to a directory is allowed.
+`cloneRoot` must be an existing directory, given as an absolute path or a path starting with `~/`.
+
+If `XDG_CONFIG_HOME` is set to an absolute path, `kln` reads `$XDG_CONFIG_HOME/kln/config.json` instead.
+
+## Usage
+
+```sh
+kln <url> [--json]
+```
+
+For example, this clones into `~/clone/vite`:
+
+```sh
+kln https://github.com/vitejs/vite.git
+```
+
+The folder name comes from the last part of the URL. If that folder already exists, `kln` stops and leaves it unchanged.
+
+| Option         | Effect                                      |
+| -------------- | ------------------------------------------- |
+| `--json`       | Print one JSON object instead of plain text |
+| `-h`, `--help` | Show help                                   |
+
+`kln` does not accept a destination path or extra Git options. Use `git clone` for those.
+
+### Supported sources
+
+| Source        | Example                              | Cloned with                           |
+| ------------- | ------------------------------------ | ------------------------------------- |
+| HTTPS URL     | `https://github.com/vitejs/vite.git` | Git                                   |
+| SSH URL       | `ssh://git@example.com/team/app.git` | Git                                   |
+| SSH shorthand | `git@codeberg.org:owner/repo.git`    | Git                                   |
+| `OWNER/REPO`  | `vitejs/vite`                        | [GitHub CLI](https://cli.github.com/) |
+
+`OWNER/REPO` needs `gh` installed and signed in (`gh auth login`).
+
+URLs that contain a password, and HTTPS URLs that contain a username, are rejected. Use a Git credential helper or SSH keys instead.
+
+### Output
+
+On success, `kln` prints only the path to stdout, so you can use it in scripts:
+
+```sh
+dir="$(kln https://github.com/vitejs/vite.git)" && cd "$dir"
+```
+
+With `--json`, both success and failure print one object to stdout:
+
+```json
+{ "ok": true, "path": "/home/you/clone/vite" }
+```
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "CLONE_FAILED",
+    "message": "Git clone failed with exit code 128. Removed the empty destination folder.",
+    "gitExitCode": 128
+  }
+}
+```
+
+`--json` also hides Git's own output and turns off Git's terminal prompts.
+
+| Exit code | Meaning                            |
+| --------- | ---------------------------------- |
+| `0`       | Success                            |
+| `1`       | Configuration, file, or Git failed |
+| `2`       | Invalid arguments or source        |
 
 ## Troubleshooting
 
-| Error code                  | What to check                                                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `INVALID_ARGUMENTS`         | Pass one URL and optionally `--json`. Do not pass `--`, extra Git flags, or a destination path.                                                              |
-| `INVALID_SOURCE`            | Use an HTTPS or SSH URL with a host and no whitespace, SSH shorthand (`[user@]host:path`), or GitHub `OWNER/REPO`. Check that it ends in a safe folder name. |
-| `CONFIG_NOT_FOUND`          | Create the config file at the path in the error.                                                                                                             |
-| `CONFIG_INVALID`            | Check that the file is readable JSON with a valid `cloneRoot` string.                                                                                        |
-| `CLONE_ROOT_MISSING`        | Check that the configured directory exists and is accessible.                                                                                                |
-| `CLONE_ROOT_NOT_DIRECTORY`  | Set `cloneRoot` to a directory, not a file.                                                                                                                  |
-| `DESTINATION_EXISTS`        | Inspect the reported path. `kln` will not overwrite it, even if the directory is empty.                                                                      |
-| `DESTINATION_CREATE_FAILED` | Check that `cloneRoot` is writable and that the file system has space.                                                                                       |
-| `GIT_NOT_FOUND`             | Install Git or add it to `PATH`.                                                                                                                             |
-| `GIT_SPAWN_FAILED`          | Read the reported process error to see why Git could not start.                                                                                              |
-| `GH_NOT_FOUND`              | Install the GitHub CLI or add `gh` to `PATH`.                                                                                                                |
-| `GH_SPAWN_FAILED`           | Read the reported process error to see why the GitHub CLI could not start.                                                                                   |
-| `CLONE_FAILED`              | Check the URL and your Git access. See the message for whether the destination was left in place.                                                            |
-| `INTERRUPTED`               | Check the message before retrying. Partial files may remain.                                                                                                 |
-| `INTERNAL_ERROR`            | Report the error and steps to reproduce it, omitting secrets.                                                                                                |
+Errors look like `kln: [CODE] message`. Find the code below.
 
-For Git's own diagnostics, run `kln` without `--json` after checking that it is safe to retry. Do not share output containing credentials.
+| Error code                  | What to do                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `INVALID_ARGUMENTS`         | Pass one URL and, optionally, `--json`.                                                     |
+| `INVALID_SOURCE`            | Use one of the [supported sources](#supported-sources).                                     |
+| `CONFIG_NOT_FOUND`          | Create the config file at the path shown.                                                   |
+| `CONFIG_INVALID`            | Check that the file is readable, is valid JSON, and has a valid `cloneRoot`.                |
+| `CLONE_ROOT_MISSING`        | Create the `cloneRoot` directory or fix its permissions.                                    |
+| `CLONE_ROOT_NOT_DIRECTORY`  | Point `cloneRoot` to a directory, not a file.                                               |
+| `DESTINATION_EXISTS`        | Check the path shown. Move or remove it yourself if you want a new clone.                   |
+| `DESTINATION_CREATE_FAILED` | Check that `cloneRoot` is writable and that the disk has space.                             |
+| `GIT_NOT_FOUND`             | Install Git or add it to `PATH`.                                                            |
+| `GH_NOT_FOUND`              | Install the GitHub CLI, or use a full URL.                                                  |
+| `GIT_SPAWN_FAILED`          | Git could not start. Read the reason in the message.                                        |
+| `GH_SPAWN_FAILED`           | The GitHub CLI could not start. Read the reason in the message.                             |
+| `CLONE_FAILED`              | Check the URL and your access. Run without `--json` to see Git's own error.                 |
+| `INTERRUPTED`               | The clone was stopped. Check the message for leftover files before you retry.               |
+| `INTERNAL_ERROR`            | This is a bug. [Report it](CONTRIBUTING.md#report-a-bug), leaving out passwords and tokens. |
 
 ## Agent skill
 
-Install the optional [`kln` agent skill](skills/kln/README.md) to let a compatible coding agent use your configured clone folder. The skill uses `--json` so the agent can report the resulting path or a specific error.
+The optional [`kln` agent skill](skills/kln/README.md) lets a coding agent clone into your configured folder.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to set up a development checkout, check your changes, or report a bug.
+- [CONTRIBUTING.md](CONTRIBUTING.md): set up the project, make a change, or report a bug.
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organized and why.
 
 ## License
 
