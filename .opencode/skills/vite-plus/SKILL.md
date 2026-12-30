@@ -29,9 +29,9 @@ The official tsdown skill is vendored at `.opencode/skills/tsdown/`. When applyi
 
 ## Source and imports
 
-- Source lives in flat modules in `src/`: `cli.ts` is the entry point, and `run.ts` handles one invocation.
-- Import sibling modules with `./name.ts` paths (with the `.ts` suffix). The project has no `#` import aliases.
-- `../` parent imports fail `vp check` (`import/no-relative-parent-imports`); same-folder `./name.ts` is fine.
+- Source lives in feature folders under `src/` (`args`, `cli`, `clone`, `config`, `error`, `git`, `source`, plus `shared/`). `main.ts` is the entry point and calls `cli()` from `cli/index.ts`.
+- `package.json` `imports` maps one `#<folder>/*` alias per feature folder to `./src/<folder>/*`. Cross-folder imports use feature entry points with the `.ts` suffix (for example `#git/index.ts`, not deep internal files or a `#` root alias). There is no `@/*` TypeScript `paths` alias.
+- Import same-folder modules with `./name.ts` paths (with the `.ts` suffix). `../` parent imports fail `vp check` (`import/no-relative-parent-imports`).
 
 ## Docs
 

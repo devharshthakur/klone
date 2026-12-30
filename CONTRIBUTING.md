@@ -39,13 +39,23 @@ Keep dependency versions exact in `package.json` (no `^` or `~`). Update the [CL
 
 ## Source layout
 
-| Source                                                                                       | Role                                               |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`src/cli.ts`](src/cli.ts), [`src/run.ts`](src/run.ts)                                       | Entry point and one invocation                     |
-| [`src/args.ts`](src/args.ts), [`src/help.ts`](src/help.ts), [`src/output.ts`](src/output.ts) | Arguments, help text, and terminal or JSON output  |
-| [`src/clone.ts`](src/clone.ts)                                                               | Clone workflow                                     |
-| [`src/config.ts`](src/config.ts), [`src/source.ts`](src/source.ts)                           | Config and URL validation                          |
-| [`src/git.ts`](src/git.ts), [`src/errors.ts`](src/errors.ts)                                 | Destination safety, Git execution, and error codes |
+Source lives in feature folders under `src/`. Each folder's `index.ts` is its public entry point; `package.json` `imports` maps one `#<folder>/*` alias per feature folder to `./src/<folder>/*`.
+
+- Import across folders through the feature entry point (for example `import { cloneSource } from "#git/index.ts"`).
+- Import within the same folder with relative paths that include `.ts` (for example `./schema.ts`). Never use `../` parent imports; `vp check` rejects them.
+- Source validation belongs to `source/`. `git/` owns command execution and clone-option schemas, and `cli/` stays limited to argument dispatch, help, output, and error reporting.
+
+| Source                                     | Role                                                                                                                                     |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/main.ts`](src/main.ts)               | Process entry point; runs `cli()` and sets `process.exitCode`                                                                            |
+| [`src/args/`](src/args)                    | Argument parsing (`index.ts`), parser output validation (`schema.ts`), and raw-token checks (`tokens.ts`)                                |
+| [`src/cli/`](src/cli)                      | Thin CLI wrapper: dispatch (`index.ts`), help text (`help.ts`), terminal/JSON output (`output.ts`)                                       |
+| [`src/clone/`](src/clone)                  | Clone workflow (`index.ts`), destination reservation and empty-folder cleanup (`destination.ts`), SIGINT/SIGTERM handling (`signals.ts`) |
+| [`src/config/`](src/config)                | `cloneRoot` config loading (`index.ts`) and config schema (`schema.ts`)                                                                  |
+| [`src/source/`](src/source)                | Source classification (`index.ts`), source schemas (`schema.ts`), and folder-name helpers (`util.ts`)                                    |
+| [`src/git/`](src/git)                      | Unified `cloneSource` (`clone.ts`), process spawning (`command.ts`), clone-option schema (`schema.ts`), entry point (`index.ts`)         |
+| [`src/error/`](src/error)                  | `KlnError` and cause wrapping (`index.ts`), error codes and exit codes (`code.ts`)                                                       |
+| [`src/shared/node.ts`](src/shared/node.ts) | Small shared Node.js helpers, such as `errorCode`                                                                                        |
 
 ## Build a standalone binary
 
