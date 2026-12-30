@@ -1,5 +1,6 @@
 import { anyOf, createRegExp, exactly } from "magic-regexp";
 
+/** Classifies an unsupported raw token found by {@link findRawTokenIssue} (`--`, empty, valued flag, `--no-*`, or repeated `--json`). */
 export type RawTokenIssue =
   | "doubleDash"
   | "empty"

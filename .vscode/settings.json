@@ -29,6 +29,11 @@
     "source.fixAll.oxc": "explicit"
   },
   "npm.scriptRunner": "vp",
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "*.ts": "${capture}.test.ts"
+  },
   "files.associations": {
     ".ignore": "ignore",
     "*.ignore": "ignore"

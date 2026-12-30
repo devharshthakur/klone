@@ -15,6 +15,7 @@ const COMMAND_ERRORS = {
   },
 } as const;
 
+/** Maps a `git`/`gh` spawn failure to a `KlnError` (`ENOENT` → not-found, otherwise spawn-failed). */
 function toCloneError(command: keyof typeof COMMAND_ERRORS, error: unknown): KlnError {
   const notFound = errorCode(error) === "ENOENT";
   const [code, message] = COMMAND_ERRORS[command][notFound ? "notFound" : "spawnFailed"];

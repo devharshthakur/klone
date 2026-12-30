@@ -1,6 +1,11 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  test: {
+    include: ["src/**/*.test.ts"],
+    unstubEnvs: true,
+    restoreMocks: true,
+  },
   pack: {
     entry: { cli: "src/main.ts" },
     outDir: "dist",
