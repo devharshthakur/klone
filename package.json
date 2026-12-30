@@ -23,10 +23,22 @@
     "dist"
   ],
   "type": "module",
+  "imports": {
+    "#args/*": "./src/args/*",
+    "#cli/*": "./src/cli/*",
+    "#clone/*": "./src/clone/*",
+    "#config/*": "./src/config/*",
+    "#error/*": "./src/error/*",
+    "#git/*": "./src/git/*",
+    "#shared/*": "./src/shared/*",
+    "#source/*": "./src/source/*"
+  },
   "scripts": {
     "dev": "vp pack --watch",
     "build": "vp pack",
     "build:bin": "vp pack --exe",
+    "format": "vp fmt",
+    "lint": "vp lint",
     "check": "vp check",
     "prepare": "vp config --no-agent"
   },
